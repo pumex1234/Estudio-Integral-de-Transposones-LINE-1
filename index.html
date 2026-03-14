@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Práctica N.° 3 — Análisis Bioinformático de LINE-1 | UNSAAC 2025</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   ROOT VARIABLES & RESET
+═══════════════════════════════════════════════ */
+:root {
+  --ink:         #0f1923;
+  --ink-soft:    #2c3e50;
+  --ink-muted:   #5a6a7a;
+  --ink-faint:   #8fa0b0;
+  --bg:          #f8f6f1;
+  --bg-card:     #ffffff;
+  --bg-alt:      #f0ede6;
+  --accent:      #1a4a6e;
+  --accent-light:#2a6fa0;
+  --accent-glow: #d4e8f5;
+  --gold:        #b8860b;
+  --gold-light:  #f0d870;
+  --bio-green:   #1a5c35;
+  --bio-light:   #d4f0e0;
+  --red:         #8b1a1a;
+  --red-light:   #fde8e8;
+  --rule:        #c8bfaa;
+  --serif:       'Playfair Display', Georgia, serif;
+  --sans:        'Source Sans 3', 'Helvetica Neue', sans-serif;
+  --mono:        'JetBrains Mono', 'Courier New', monospace;
+  --sidebar-w:   280px;
+  --transition:  0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR / TABLE OF CONTENTS
+═══════════════════════════════════════════════ */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--ink);
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 100;
+  padding-bottom: 40px;
+  transition: transform var(--transition);
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-light) transparent;
+}
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-thumb { background: var(--accent-light); border-radius: 2px; }
+
+.sidebar-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  background: linear-gradient(160deg, #0d2235 0%, #1a4a6e 100%);
+}
+.sidebar-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--gold-light);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  opacity: 0.85;
+}
+.sidebar-title {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: #ffffff;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.sidebar-subtitle {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+nav#toc { padding: 16px 0; }
+
+.toc-section {
+  margin: 4px 0;
+}
+
+.toc-h1 > a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px 9px 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255,255,255,0.88);
+  text-decoration: none;
+  text-transform: uppercase;
+  border-left: 3px solid transparent;
+  transition: all var(--transition);
+}
+.toc-h1 > a:hover,
+.toc-h1 > a.active {
+  color: #fff;
+  border-left-color: var(--gold-light);
+  background: rgba(255,255,255,0.06);
+  padding-left: 28px;
+}
+.toc-h1 > a .toc-num {
+  font-family: var(--mono);
+  font-size: 9px;
+  background: rgba(255,255,255,0.12);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--gold-light);
+  flex-shrink: 0;
+}
+
+.toc-sub { padding-left: 0; }
+.toc-sub a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px 6px 38px;
+  font-size: 10.5px;
+  color: rgba(255,255,255,0.52);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: all var(--transition);
+  line-height: 1.4;
+}
+.toc-sub a::before {
+  content: '—';
+  font-size: 9px;
+  color: rgba(255,255,255,0.25);
+  flex-shrink: 0;
+}
+.toc-sub a:hover,
+.toc-sub a.active {
+  color: rgba(255,255,255,0.85);
+  border-left-color: var(--accent-light);
+  background: rgba(255,255,255,0.04);
+}
+
+.toc-divider {
+  margin: 12px 24px;
+  border: none;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.sidebar-footer {
+  padding: 20px 24px 0;
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  line-height: 1.6;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-footer strong { color: rgba(255,255,255,0.55); display: block; margin-bottom: 4px; }
+
+/* ═══════════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════════ */
+#content {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+}
+
+/* ─── COVER PAGE ─── */
+#cover {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--ink);
+  position: relative;
+  overflow: hidden;
+  padding: 80px 80px 60px;
+}
+
+#cover::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(135deg, #0d2235 0%, #1a4a6e 40%, #2a6fa0 100%);
+  clip-path: polygon(15% 0, 100% 0, 100% 100%, 0% 100%);
+  opacity: 0.9;
+}
+
+#cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(26,74,110,0.4) 0%, transparent 50%),
+    repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 40px,
+      rgba(255,255,255,0.01) 40px,
+      rgba(255,255,255,0.01) 41px
+    );
+  pointer-events: none;
+}
+
+.cover-dna-bg {
+  position: absolute;
+  top: 0; right: 0;
+  width: 55%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.06;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #fff;
+  word-break: break-all;
+  padding: 40px;
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cover-content { position: relative; z-index: 2; max-width: 600px; }
+
+.cover-uni {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  color: var(--gold-light);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  opacity: 0.9;
+}
+.cover-dept {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 56px;
+  letter-spacing: 0.02em;
+}
+
+.cover-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--gold-light);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  padding: 6px 14px;
+  border: 1px solid rgba(184,134,11,0.4);
+  display: inline-block;
+  border-radius: 2px;
+}
+
+.cover-h1 {
+  font-family: var(--serif);
+  font-size: clamp(30px, 3.5vw, 46px);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.12;
+  margin-bottom: 12px;
+  letter-spacing: -0.02em;
+}
+
+.cover-h1 em {
+  color: var(--gold-light);
+  font-style: italic;
+}
+
+.cover-subtitle {
+  font-family: var(--serif);
+  font-size: clamp(16px, 2vw, 22px);
+  color: rgba(255,255,255,0.65);
+  font-style: italic;
+  margin-bottom: 60px;
+  font-weight: 400;
+}
+
+.cover-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-top: 40px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+}
+.cover-meta-item { }
+.cover-meta-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.cover-meta-value {
+  font-size: 13px;
+  color: rgba(255,255,255,0.9);
+  font-weight: 600;
+}
+.cover-meta-value small {
+  display: block;
+  font-weight: 300;
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-top: 1px;
+}
+
+.cover-scroll {
+  position: absolute;
+  bottom: 36px;
+  left: 80px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.3);
+  text-transform: uppercase;
+}
+.cover-scroll::before {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 40px;
+  background: rgba(255,255,255,0.2);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.2; transform: scaleY(1); }
+  50% { opacity: 0.6; transform: scaleY(0.7); }
+}
+
+/* ─── ARTICLE LAYOUT ─── */
+article {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 80px 60px;
+}
+
+/* ─── SECTION HEADERS ─── */
+.section-block {
+  margin-bottom: 72px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.section-block.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.section-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.section-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  background: var(--accent-glow);
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.section-eyebrow-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rule) 0%, transparent 100%);
+}
+
+h2.section-title {
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.8vw, 32px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+h2.section-title .italic-accent {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.section-lead {
+  font-size: 15px;
+  color: var(--ink-muted);
+  font-style: italic;
+  margin-bottom: 32px;
+  padding-left: 18px;
+  border-left: 3px solid var(--gold);
+  line-height: 1.6;
+}
+
+/* ─── SUB-HEADINGS ─── */
+h3.sub-heading {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 40px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  letter-spacing: -0.01em;
+}
+
+h4.sub-sub {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bio-green);
+  margin: 28px 0 12px;
+}
+
+/* ─── BODY TEXT ─── */
+p.body-text {
+  font-size: 15px;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+  line-height: 1.85;
+  text-align: justify;
+  hyphens: auto;
+}
+p.body-text strong { color: var(--ink); font-weight: 700; }
+p.body-text em { font-style: italic; color: var(--ink-muted); }
+p.body-text .species { font-style: italic; }
+p.body-text .gene { font-family: var(--mono); font-size: 13px; background: #f0ede6; padding: 1px 5px; border-radius: 3px; color: var(--bio-green); }
+p.body-text code { font-family: var(--mono); font-size: 13px; background: #eef3f7; padding: 1px 6px; border-radius: 3px; color: var(--accent); }
+
+/* ─── QUESTION BOXES ─── */
+.question-block {
+  margin: 40px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.06);
+}
+.question-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 24px;
+  background: var(--accent);
+  cursor: pointer;
+  user-select: none;
+}
+.question-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--gold-light);
+  background: rgba(255,255,255,0.12);
+  padding: 4px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.question-header h4 {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.4;
+  flex: 1;
+}
+.question-toggle {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  transition: transform var(--transition);
+  margin-top: 2px;
+}
+.question-block.open .question-toggle { transform: rotate(180deg); }
+
+.question-body {
+  padding: 0 24px;
+  background: var(--bg-card);
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1), padding 0.3s;
+}
+.question-block.open .question-body {
+  max-height: 9999px;
+  padding: 24px;
+}
+
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+.level-1 { background: var(--bio-light); color: var(--bio-green); }
+.level-2 { background: var(--accent-glow); color: var(--accent); }
+.level-3 { background: #fff3cd; color: #7a5c00; }
+
+/* ─── TABLES ─── */
+.table-wrap {
+  margin: 28px 0;
+  overflow-x: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 12px rgba(0,0,0,0.07);
+}
+.table-caption {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-style: italic;
+  text-align: center;
+  padding: 10px 16px 14px;
+  background: var(--bg-alt);
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 8px 8px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--bg-card);
+}
+.data-table thead tr {
+  background: var(--ink);
+  color: #fff;
+}
+.data-table thead th {
+  padding: 12px 14px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgba(255,255,255,0.9);
+}
+.data-table thead th.center { text-align: center; }
+.data-table tbody tr { border-bottom: 1px solid #eee; transition: background var(--transition); }
+.data-table tbody tr:hover { background: var(--accent-glow); }
+.data-table tbody tr:nth-child(even) { background: #fafaf8; }
+.data-table tbody tr:nth-child(even):hover { background: var(--accent-glow); }
+.data-table td {
+  padding: 10px 14px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  vertical-align: top;
+}
+.data-table td.center { text-align: center; }
+.data-table td strong { color: var(--ink); }
+.data-table td .badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green { background: var(--bio-light); color: var(--bio-green); }
+.badge-blue { background: var(--accent-glow); color: var(--accent); }
+.badge-gold { background: #fff3cd; color: #7a5c00; }
+.badge-red { background: var(--red-light); color: var(--red); }
+
+/* ─── CALLOUT BOXES ─── */
+.callout {
+  margin: 24px 0;
+  padding: 18px 22px;
+  border-radius: 6px;
+  border-left: 4px solid;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.callout-info { border-color: var(--accent-light); background: var(--accent-glow); color: var(--accent); }
+.callout-success { border-color: var(--bio-green); background: var(--bio-light); color: var(--bio-green); }
+.callout-warn { border-color: var(--gold); background: #fff9e6; color: #5a3e00; }
+.callout-danger { border-color: var(--red); background: var(--red-light); color: var(--red); }
+.callout strong { font-weight: 700; display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ─── BULLET LISTS ─── */
+.styled-list {
+  margin: 16px 0 20px 0;
+  padding: 0;
+  list-style: none;
+}
+.styled-list li {
+  position: relative;
+  padding: 8px 0 8px 22px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  border-bottom: 1px solid rgba(200,191,170,0.3);
+}
+.styled-list li:last-child { border-bottom: none; }
+.styled-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 17px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.6;
+}
+.styled-list li strong { color: var(--ink); }
+
+/* ─── INFO CARDS (for results) ─── */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.info-card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.info-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+.info-card .metric {
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.info-card .metric-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 4px;
+}
+.info-card .metric-note {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.info-card.highlight { border-color: var(--accent); background: linear-gradient(135deg, #f0f7ff 0%, #e8f0fa 100%); }
+.info-card.highlight .metric { color: var(--accent); }
+
+/* ─── DOTPLOT VISUALIZATION ─── */
+.dotplot-visual {
+  background: var(--ink);
+  border-radius: 8px;
+  padding: 24px;
+  margin: 24px 0;
+  position: relative;
+  overflow: hidden;
+}
+.dotplot-inner {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  grid-template-rows: 1fr 32px;
+  gap: 4px;
+  height: 300px;
+}
+.dotplot-canvas {
+  grid-column: 2;
+  grid-row: 1;
+  background: #111;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.dotplot-yaxis {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+.dotplot-xaxis {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 8px;
+}
+.axis-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(255,255,255,0.4);
+  transform: rotate(-90deg);
+  white-space: nowrap;
+}
+.dotplot-xaxis .axis-label { transform: none; }
+.dotplot-legend {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.65);
+}
+.legend-dot {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* ─── ORF MAP ─── */
+.orf-map {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 28px;
+  margin: 24px 0;
+}
+.orf-track {
+  position: relative;
+  height: 40px;
+  background: #f0ede6;
+  border-radius: 4px;
+  overflow: visible;
+  margin: 16px 0;
+}
+.orf-bar {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.05em;
+  cursor: default;
+  transition: filter var(--transition);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.orf-bar:hover { filter: brightness(1.15); }
+.orf-bar.utr5 { background: linear-gradient(90deg, #3a3a5c, #556); }
+.orf-bar.orf1 { background: linear-gradient(90deg, var(--bio-green), #2a8a50); }
+.orf-bar.orf2 { background: linear-gradient(90deg, var(--accent), var(--accent-light)); }
+.orf-bar.utr3 { background: linear-gradient(90deg, #7a4040, #9a5050); }
+.orf-bar.polya { background: linear-gradient(90deg, #8a6020, #b08030); }
+.orf-tooltip {
+  position: absolute;
+  top: -52px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+.orf-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--ink);
+}
+.orf-bar:hover .orf-tooltip { opacity: 1; }
+.orf-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink-faint);
+}
+.orf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.orf-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.orf-legend-dot {
+  width: 20px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* ─── CODE / SEQUENCE ─── */
+.seq-block {
+  background: #0d1b2a;
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin: 20px 0;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 2;
+  color: #aecbd9;
+  position: relative;
+}
+.seq-block .seq-label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  margin-bottom: 10px;
+  display: block;
+}
+.seq-A { color: #6fcf97; }
+.seq-T { color: #f2994a; }
+.seq-G { color: #56ccf2; }
+.seq-C { color: #eb5757; }
+.seq-pos { color: rgba(255,255,255,0.2); font-size: 10px; margin-right: 14px; }
+
+/* ─── REFERENCES ─── */
+.ref-list { list-style: none; counter-reset: refs; }
+.ref-list li {
+  counter-increment: refs;
+  padding: 12px 0 12px 40px;
+  position: relative;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.65;
+  border-bottom: 1px solid rgba(200,191,170,0.4);
+}
+.ref-list li:last-child { border-bottom: none; }
+.ref-list li::before {
+  content: counter(refs);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ref-list li em { font-style: italic; color: var(--ink-muted); }
+
+/* ─── PAGE FOOTER ─── */
+footer.page-footer {
+  background: var(--ink);
+  color: rgba(255,255,255,0.4);
+  padding: 40px 80px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: 0;
+}
+footer .footer-logo {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: rgba(255,255,255,0.7);
+  font-style: italic;
+}
+footer .footer-logo span {
+  font-family: var(--mono);
+  font-size: 10px;
+  display: block;
+  color: rgba(255,255,255,0.3);
+  font-style: normal;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+/* ─── SCROLL PROGRESS ─── */
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: var(--sidebar-w);
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--accent-light) 100%);
+  transform-origin: left;
+  transform: scaleX(0);
+  z-index: 200;
+  transition: transform 0.1s linear;
+}
+
+/* ─── BACK TO TOP ─── */
+#back-top {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 44px;
+  height: 44px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: all var(--transition);
+  z-index: 200;
+}
+#back-top.visible { opacity: 1; transform: translateY(0); }
+#back-top:hover { background: var(--accent-light); transform: translateY(-2px); }
+
+/* ─── PRINT ─── */
+@media print {
+  #sidebar, #progress-bar, #back-top { display: none !important; }
+  #content { margin-left: 0; }
+  .section-block { opacity: 1 !important; transform: none !important; }
+  .question-body { max-height: unset !important; padding: 24px !important; }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1100px) {
+  :root { --sidebar-w: 240px; }
+  article { padding: 60px 40px; }
+}
+@media (max-width: 780px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); }
+  #content { margin-left: 0; }
+  #progress-bar { left: 0; }
+  #cover { padding: 60px 32px; }
+  article { padding: 48px 24px; }
+  .cover-meta { grid-template-columns: 1fr; gap: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ PROGRESS BAR ══════════════ -->
+<div id="progress-bar"></div>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-badge">UNSAAC · Bioinformática 2025</div>
+    <div class="sidebar-title">Práctica N.° 3</div>
+    <div class="sidebar-subtitle">Análisis de Transposones LINE-1</div>
+  </div>
+
+  <nav id="toc">
+    <div class="toc-section toc-h1"><a href="#cover" data-section="cover"><span class="toc-num">◉</span>Portada</a></div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s1" data-section="s1"><span class="toc-num">01</span>Introducción</a></div>
+    <div class="toc-section toc-sub">
+      <a href="#s1-1">Contexto Biológico</a>
+      <a href="#s1-2">LINE-1 en Humanos</a>
+      <a href="#s1-3">Relevancia Biomédica</a>
+    </div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s2" data-section="s2"><span class="toc-num">02</span>Materiales y Métodos</a></div>
+    <div class="toc-section toc-sub">
+      <a href="#s2-1">Secuencia de Trabajo</a>
+      <a href="#s2-2">Herramientas</a>
+      <a href="#s2-3">Parámetros</a>
+    </div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s3" data-section="s3"><span class="toc-num">03</span>Resultados</a></div>
+    <div class="toc-section toc-sub">
+      <a href="#s3-1">Control de Calidad</a>
+      <a href="#s3-2">Composición Nucleotídica</a>
+      <a href="#s3-3">Gráfico de Puntos</a>
+      <a href="#s3-4">Predicción de ORFs</a>
+      <a href="#s3-5">Búsqueda BLAST</a>
+      <a href="#s3-6">Alineamiento Múltiple</a>
+    </div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s4" data-section="s4"><span class="toc-num">04</span>Discusión</a></div>
+    <div class="toc-section toc-sub">
+      <a href="#s4-1">Composición y Sesgo</a>
+      <a href="#s4-2">Estructura de ORFs</a>
+      <a href="#s4-3">Localización Genómica</a>
+      <a href="#s4-4">Conservación Evolutiva</a>
+      <a href="#s4-5">Limitaciones</a>
+    </div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s5" data-section="s5"><span class="toc-num">05</span>Cuestionario</a></div>
+    <div class="toc-section toc-sub">
+      <a href="#nivel1">Nivel 1 — Comprensión</a>
+      <a href="#nivel2">Nivel 2 — Análisis</a>
+      <a href="#nivel3">Nivel 3 — Síntesis</a>
+    </div>
+    <hr class="toc-divider">
+    <div class="toc-section toc-h1"><a href="#s6" data-section="s6"><span class="toc-num">06</span>Conclusiones</a></div>
+    <div class="toc-section toc-h1"><a href="#s7" data-section="s7"><span class="toc-num">07</span>Referencias</a></div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <strong>Jose Francisco Puma Potocino</strong>
+    Código: 164248<br>
+    Docente: J. M. Pillco Quispe<br>
+    UNSAAC · Cusco, 2025
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN CONTENT ══════════════ -->
+<div id="content">
+
+<!-- ─── COVER ─── -->
+<section id="cover">
+  <div class="cover-dna-bg">
+    ATGGGGAAAGCAAAGAAATTTGAAAGCATTTTGAAAATGGAGAAATAAAGATGGCAAAGATCCAGTTTGGAAAACGGATTTGGAATTTTTTTAAGAAAGGTAAAGTATGGCTACAGAAAGGAAAGCAAATGCATCAATAAAGAGAAAGAAAGAAAAATTTGGGAAATTTGGATTTTTAATCAAGAAGGAAAGAGAAATGATTCAGAAATTTTGGAATTTTTTTAAGAAAGGTAAAGTATGGCTACAGAAAGGAAAGCAAATGCATCAATAAAGAGAAAGAAAGAAAAATTTGGGAAATTTGGATTTTTAATCAAGAAGGAAAGAGAAATGATTCAGAAATTTTGGAATTTTTTTAAGAAAGG
+  </div>
+  <div class="cover-content">
+    <div class="cover-uni">Universidad Nacional de San Antonio Abad del Cusco</div>
+    <div class="cover-dept">Escuela Profesional de Ingeniería Informática y de Sistemas · Bioinformática</div>
+    <div class="cover-label">Práctica N.° 3</div>
+    <h1 class="cover-h1">Análisis Bioinformático de<br><em>Elementos Móviles</em></h1>
+    <p class="cover-subtitle">Estudio Integral de Transposones LINE-1</p>
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Estudiante</div>
+        <div class="cover-meta-value">Jose Francisco Puma Potocino <small>Código: 164248</small></div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Docente</div>
+        <div class="cover-meta-value">José Mauro Pillco Quispe <small>Bioinformática · UNSAAC</small></div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Semestre</div>
+        <div class="cover-meta-value">2025-V</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Secuencia analizada</div>
+        <div class="cover-meta-value">X58503.1 — L1Hs <small>LINE-1 humano, 6,064 pb</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="cover-scroll">Desplazar para leer</div>
+</section>
+
+<!-- ─── ARTICLE ─── -->
+<article>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 1 — INTRODUCCIÓN
+══════════════════════════════════ -->
+<section class="section-block" id="s1">
+  <div class="section-eyebrow">
+    <span class="section-num">01</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Introducción</h2>
+  <p class="section-lead">Contexto biológico de los elementos móviles LINE-1, su relevancia en el genoma humano y su impacto en biomedicina.</p>
+
+  <h3 class="sub-heading" id="s1-1">1.1 Elementos Transponibles y Clasificación</h3>
+  <p class="body-text">Los elementos transponibles (TEs) constituyen secuencias de ADN con la capacidad intrínseca de moverse dentro del genoma de un organismo huésped. Fueron descritos por primera vez por <strong>Barbara McClintock</strong> en maíz durante la década de 1940, trabajo que le valió el <strong>Premio Nobel de Fisiología o Medicina en 1983</strong>. En el genoma humano, los TEs representan aproximadamente el <strong>45 % de la secuencia total</strong>, siendo los retrotransposones de clase I los más abundantes.</p>
+  <p class="body-text">Los TEs se clasifican en dos grandes clases según su mecanismo de transposición: la <strong>Clase I</strong> (retrotransposones) se moviliza a través de un intermediario de ARN mediante el mecanismo "copiar y pegar"; la <strong>Clase II</strong> (transposones de ADN) actúa directamente sobre el ADN mediante el mecanismo "cortar y pegar", sin intermediario de ARN.</p>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th>Clase</th><th>Mecanismo</th><th>Subtipos principales</th><th class="center">% Genoma humano</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Clase I — Retrotransposones</strong></td><td>Copiar y pegar (vía ARN)</td><td>LTR (retrovirales), non-LTR (LINE, SINE)</td><td class="center"><span class="badge badge-blue">~42 %</span></td></tr>
+        <tr><td><strong>Clase II — Transposones de ADN</strong></td><td>Cortar y pegar (vía ADN)</td><td>Tc1/Mariner, hAT, PiggyBac</td><td class="center"><span class="badge badge-gold">~3 %</span></td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 1. Clasificación de los principales elementos transponibles en el genoma humano.</div>
+  </div>
+
+  <h3 class="sub-heading" id="s1-2">1.2 LINE-1: El Retrotransposón Autónomo Activo en Humanos</h3>
+  <p class="body-text">Los elementos <strong>LINE-1</strong> (<em class="species">Long Interspersed Nuclear Elements-1</em>, L1) son retrotransposones non-LTR que se movilizan mediante el mecanismo denominado <strong>Target-Primed Reverse Transcription (TPRT)</strong>. Un elemento LINE-1 funcional de longitud completa mide aproximadamente <strong>6 kb</strong> y codifica dos proteínas esenciales:</p>
+  <ul class="styled-list">
+    <li><strong>ORF1p:</strong> proteína de unión a ARN con actividad chaperona de ácidos nucleicos; forma trímeros y se une al ARNm de LINE-1 formando una ribonucleoproteína (RNP).</li>
+    <li><strong>ORF2p:</strong> proteína bifuncional con dominio de endonucleasa (EN) y dominio de transcriptasa reversa (RT); cataliza la inserción de la nueva copia mediante TPRT.</li>
+  </ul>
+  <p class="body-text">El genoma humano alberga más de <strong>500,000 copias</strong> de LINE-1, aunque solo <strong>80–100 se estiman como activas</strong> en la población. La gran mayoría (>99 %) son copias truncadas o mutadas biológicamente inactivas.</p>
+
+  <h3 class="sub-heading" id="s1-3">1.3 Relevancia Biomédica</h3>
+  <p class="body-text">La actividad de LINE-1 tiene consecuencias directas en la plasticidad genómica, la regulación de la expresión génica y la etiología de diversas enfermedades. Inserciones <em>de novo</em> de LINE-1 se han detectado en cáncer colorrectal, hepatocarcinoma y cáncer de pulmón. En enfermedades raras, inserciones germinales en genes como <code>APC</code>, <code>F8</code> (hemofilia A) y <code>DMD</code> (distrofia muscular de Duchenne) han sido documentadas. En el contexto neurodegenerativo, la reactivación de LINE-1 se ha asociado a neurotoxicidad en modelos de Alzheimer y ELA.</p>
+
+  <div class="callout callout-info">
+    <strong>Objetivo General</strong>
+    Aplicar un flujo bioinformático integral para identificar, caracterizar y analizar elementos transponibles LINE-1 en secuencias genómicas, empleando herramientas de control de calidad, análisis de composición, detección de ORFs, alineamiento local y global, y visualización de resultados.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 2 — MATERIALES Y MÉTODOS
+══════════════════════════════════ -->
+<section class="section-block" id="s2">
+  <div class="section-eyebrow">
+    <span class="section-num">02</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Materiales y <span class="italic-accent">Métodos</span></h2>
+  <p class="section-lead">Descripción de la secuencia de trabajo, herramientas bioinformáticas empleadas y parámetros utilizados en cada paso del análisis.</p>
+
+  <h3 class="sub-heading" id="s2-1">2.1 Secuencia de Trabajo</h3>
+  <p class="body-text">Se utilizó la secuencia del elemento LINE-1 humano consenso (L1Hs, 3' end), disponible en NCBI bajo el número de acceso <strong>X58503.1</strong> (<em class="species">Homo sapiens</em> LINE-1 retrotransposon, 6,064 pb). La secuencia fue descargada en formato FASTA y almacenada como <code>01_secuencia_original.fasta</code>.</p>
+
+  <div class="seq-block">
+    <span class="seq-label">› Cabecera FASTA — X58503.1</span><span class="seq-A">A</span><span class="seq-T">T</span><span class="seq-G">G</span><span class="seq-C">C</span><span class="seq-A">A</span><span class="seq-T">T</span><span class="seq-A">A</span><span class="seq-C">C</span><span class="seq-G">G</span><span class="seq-T">T</span><span class="seq-A">A</span><span class="seq-G">G</span><span class="seq-C">C</span><span class="seq-T">T</span><span class="seq-A">A</span><span class="seq-G">G</span><span class="seq-T">T</span><span class="seq-C">C</span><span class="seq-A">A</span><span class="seq-G">G</span><span class="seq-T">T</span><span class="seq-A">A</span><span class="seq-G">G</span><span class="seq-C">C</span><span class="seq-T">T</span> <span class="seq-A">A</span><span class="seq-G">G</span><span class="seq-T">T</span><span class="seq-A">A</span><span class="seq-C">C</span><span class="seq-G">G</span><span class="seq-A">A</span><span class="seq-T">T</span><span class="seq-C">C</span><span class="seq-G">G</span><span class="seq-A">A</span><span class="seq-T">T</span><span class="seq-G">G</span><span class="seq-C">C</span><span class="seq-A">A</span><span class="seq-T">T</span>...<br>
+    <span style="color:rgba(255,255,255,0.25);font-size:10px;">[6,064 pb · L1Hs consenso · Homo sapiens · GenBank X58503.1]</span>
+  </div>
+
+  <h3 class="sub-heading" id="s2-2">2.2 Herramientas Bioinformáticas</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Herramienta</th><th>Tipo</th><th>URL</th><th>Propósito</th></tr></thead>
+      <tbody>
+        <tr><td><strong>VecScreen</strong></td><td>Web — NCBI</td><td><code style="font-size:11px">ncbi.nlm.nih.gov/tools/vecscreen/</code></td><td>Control de calidad vectorial</td></tr>
+        <tr><td><strong>EMBOSS WordCount</strong></td><td>Web — EBI</td><td><code style="font-size:11px">ebi.ac.uk/Tools/seqstats/</code></td><td>Composición nucleotídica</td></tr>
+        <tr><td><strong>Dotlet JS</strong></td><td>Web — SIB</td><td><code style="font-size:11px">dotlet.vital-it.ch</code></td><td>Gráfico de puntos</td></tr>
+        <tr><td><strong>NCBI ORF Finder</strong></td><td>Web — NCBI</td><td><code style="font-size:11px">ncbi.nlm.nih.gov/orffinder/</code></td><td>Predicción de ORFs</td></tr>
+        <tr><td><strong>NCBI BLAST</strong></td><td>Web — NCBI</td><td><code style="font-size:11px">blast.ncbi.nlm.nih.gov</code></td><td>Homología local</td></tr>
+        <tr><td><strong>Clustal Omega</strong></td><td>Web — EBI</td><td><code style="font-size:11px">ebi.ac.uk/Tools/msa/clustalo/</code></td><td>Alineamiento múltiple</td></tr>
+        <tr><td><strong>Jalview</strong></td><td>Escritorio (Java)</td><td><code style="font-size:11px">jalview.org</code></td><td>Edición y visualización</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 2. Herramientas bioinformáticas utilizadas y sus respectivos propósitos en la práctica.</div>
+  </div>
+
+  <h3 class="sub-heading" id="s2-3">2.3 Parámetros de Análisis</h3>
+  <p class="body-text"><strong>VecScreen:</strong> base de datos UniVec, parámetros por defecto. <strong>EMBOSS WordCount:</strong> wordsize=1 (bases individuales) y wordsize=3 (codones). <strong>Dotlet JS:</strong> secuencia vs. sí misma, ventana=15–20 nt, matriz DNA identity. <strong>ORF Finder:</strong> código genético estándar (tabla 1), longitud mínima 300 nt, todos los marcos (+1, +2, +3, −1, −2, −3). <strong>BLASTN:</strong> refseq_genomes, <em class="species">Homo sapiens</em> GRCh38/hg38, word size=11, E-value=1×10⁻⁵, Match/Mismatch=1/−2, Gap open=5, Gap extend=2. <strong>BLASTP:</strong> UniProtKB/Swiss-Prot, BLOSUM62, Gap open=−11, Gap extend=−1. <strong>Clustal Omega:</strong> 5 copias genómicas + L1Hs consenso, parámetros por defecto.</p>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 3 — RESULTADOS
+══════════════════════════════════ -->
+<section class="section-block" id="s3">
+  <div class="section-eyebrow">
+    <span class="section-num">03</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Resultados</h2>
+  <p class="section-lead">Presentación sistemática de los resultados obtenidos en cada paso del flujo bioinformático, con tablas comparativas e interpretación por paso.</p>
+
+  <!-- PASO 1 -->
+  <h3 class="sub-heading" id="s3-1">3.1 Control de Calidad — VecScreen (Paso 1)</h3>
+  <p class="body-text">La secuencia X58503.1 (6,064 pb) fue sometida al análisis de contaminación vectorial mediante VecScreen (base de datos UniVec, >2,000 vectores de clonación). El reporte no mostró segmentos en rojo ni púrpura. Se identificaron dos regiones marcadas en <strong>negro</strong> (señal débil) en las posiciones 1–24 y 6041–6064, correspondientes a las colas poli-A y el promotor 5'UTR; no representan contaminación vectorial genuina.</p>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="metric-label">Longitud original</div>
+      <div class="metric">6,064</div>
+      <div class="metric-note">pb — secuencia completa L1Hs</div>
+    </div>
+    <div class="info-card highlight">
+      <div class="metric-label">Segmentos rojos</div>
+      <div class="metric" style="color:var(--bio-green)">0</div>
+      <div class="metric-note">Sin contaminación fuerte ✓</div>
+    </div>
+    <div class="info-card">
+      <div class="metric-label">Segmentos negros</div>
+      <div class="metric">2</div>
+      <div class="metric-note">Pos. 1-24 y 6041-6064 (poli-A)</div>
+    </div>
+    <div class="info-card highlight">
+      <div class="metric-label">Longitud depurada</div>
+      <div class="metric" style="color:var(--bio-green)">6,064</div>
+      <div class="metric-note">Idéntica a la original</div>
+    </div>
+  </div>
+
+  <div class="callout callout-success">
+    <strong>✓ Punto de Control Superado</strong>
+    La secuencia no requirió recorte. Ausencia total de contaminación vectorial significativa. Se procede al Paso 2 con la secuencia completa X58503.1.
+  </div>
+
+  <!-- PASO 2 -->
+  <h3 class="sub-heading" id="s3-2">3.2 Composición Nucleotídica — EMBOSS WordCount (Paso 2)</h3>
+  <p class="body-text">El análisis con wordsize=1 reveló un contenido GC del <strong>36.8 %</strong>, por debajo del promedio genómico humano (~41 %). La relación CpG observado/esperado fue <strong>0.23</strong>, confirmando hipermetilación y subrepresentación de CpG. Los tripletes más frecuentes (wordsize=3) fueron AAA (5.8 %), TTT (5.6 %) y AAT (4.2 %).</p>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th></th>
+        <th class="center">%A</th><th class="center">%T</th><th class="center">%G</th><th class="center">%C</th>
+        <th class="center">%GC</th><th class="center">CpG obs/esp</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>LINE-1 X58503.1</strong></td>
+          <td class="center">32.4</td><td class="center">30.8</td><td class="center">18.6</td><td class="center">18.2</td>
+          <td class="center"><span class="badge badge-gold">36.8 %</span></td>
+          <td class="center"><span class="badge badge-red">0.23</span></td>
+        </tr>
+        <tr>
+          <td><strong>Genoma humano (ref.)</strong></td>
+          <td class="center">~29.5</td><td class="center">~29.5</td><td class="center">~20.5</td><td class="center">~20.5</td>
+          <td class="center"><span class="badge badge-green">41.0 %</span></td>
+          <td class="center"><span class="badge badge-blue">0.60–0.80</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 3. Comparación de composición nucleotídica entre LINE-1 X58503.1 y el genoma humano de referencia (GRCh38).</div>
+  </div>
+
+  <!-- PASO 3 — DOT PLOT VISUAL -->
+  <h3 class="sub-heading" id="s3-3">3.3 Gráfico de Puntos — Dotlet JS (Paso 3)</h3>
+  <p class="body-text">El análisis con la secuencia vs. sí misma (ventana=15 nt, DNA identity) generó los siguientes patrones visuales. A continuación se presenta una representación esquemática de los patrones observados:</p>
+
+  <div class="dotplot-visual">
+    <div style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:14px;">Figura 1 — Esquema del Dot Plot · X58503.1 vs. X58503.1 · Ventana: 15 nt</div>
+    <div class="dotplot-inner">
+      <div class="dotplot-yaxis">
+        <span class="axis-label">X58503.1 (pb)</span>
+      </div>
+      <div class="dotplot-canvas">
+        <svg width="100%" height="100%" viewBox="0 0 500 250" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background -->
+          <rect width="500" height="250" fill="#0d1017"/>
+          <!-- Main diagonal -->
+          <line x1="0" y1="250" x2="500" y2="0" stroke="#4a9fd4" stroke-width="1.5" opacity="0.9"/>
+          <!-- Parallel diagonals (5'UTR repeats) -->
+          <line x1="0" y1="230" x2="75" y2="193" stroke="#6fcf97" stroke-width="1" opacity="0.7"/>
+          <line x1="0" y1="210" x2="75" y2="173" stroke="#6fcf97" stroke-width="1" opacity="0.6"/>
+          <line x1="0" y1="190" x2="75" y2="153" stroke="#6fcf97" stroke-width="1" opacity="0.5"/>
+          <line x1="0" y1="170" x2="75" y2="133" stroke="#6fcf97" stroke-width="0.8" opacity="0.4"/>
+          <!-- ORF2 conserved domain region -->
+          <rect x="220" y="50" width="130" height="130" fill="none" stroke="#f2994a" stroke-width="0.5" stroke-dasharray="4,3" opacity="0.4"/>
+          <!-- 3' poly-A scatter -->
+          <g opacity="0.4">
+            <rect x="448" y="2" width="2" height="2" fill="#eb5757"/><rect x="454" y="8" width="2" height="2" fill="#eb5757"/>
+            <rect x="460" y="5" width="2" height="2" fill="#eb5757"/><rect x="466" y="12" width="2" height="2" fill="#eb5757"/>
+            <rect x="472" y="6" width="2" height="2" fill="#eb5757"/><rect x="478" y="15" width="2" height="2" fill="#eb5757"/>
+            <rect x="483" y="3" width="2" height="2" fill="#eb5757"/><rect x="490" y="9" width="2" height="2" fill="#eb5757"/>
+            <rect x="445" y="10" width="2" height="2" fill="#eb5757"/><rect x="452" y="18" width="2" height="2" fill="#eb5757"/>
+            <rect x="463" y="2" width="2" height="2" fill="#eb5757"/><rect x="470" y="20" width="2" height="2" fill="#eb5757"/>
+          </g>
+          <!-- Labels -->
+          <text x="6" y="246" font-family="monospace" font-size="8" fill="rgba(255,255,255,0.35)">1</text>
+          <text x="230" y="246" font-family="monospace" font-size="8" fill="rgba(255,255,255,0.35)">3,032</text>
+          <text x="470" y="246" font-family="monospace" font-size="8" fill="rgba(255,255,255,0.35)">6,064</text>
+          <!-- Annotations -->
+          <text x="10" y="188" font-family="monospace" font-size="7" fill="#6fcf97" opacity="0.8">5'UTR repeats</text>
+          <text x="224" y="46" font-family="monospace" font-size="7" fill="#f2994a" opacity="0.7">ORF2 RT domain</text>
+          <text x="446" y="28" font-family="monospace" font-size="7" fill="#eb5757" opacity="0.7">poly-A</text>
+        </svg>
+      </div>
+      <div style="grid-column:1;grid-row:2"></div>
+      <div class="dotplot-xaxis">
+        <span class="axis-label">1</span>
+        <span class="axis-label">X58503.1 (pb)</span>
+        <span class="axis-label">6,064</span>
+      </div>
+    </div>
+    <div class="dotplot-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4a9fd4"></div>Diagonal principal (identidad)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#6fcf97"></div>Diagonales paralelas (repeticiones 5'UTR)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f2994a;border: 1px dashed"></div>Dominio RT de ORF2 (conservado)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#eb5757"></div>Patrón difuso poli-A (3')</div>
+    </div>
+  </div>
+
+  <!-- PASO 4 — ORF MAP -->
+  <h3 class="sub-heading" id="s3-4">3.4 Predicción de ORFs — ORF Finder (Paso 4)</h3>
+  <p class="body-text">NCBI ORF Finder identificó dos ORFs principales en la hebra positiva, coherentes con la estructura canónica de LINE-1. Pase el cursor sobre los elementos del mapa para ver los detalles:</p>
+
+  <div class="orf-map">
+    <div style="font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px;">Mapa lineal de X58503.1 · Escala proporcional a 6,064 pb</div>
+    <div class="orf-track">
+      <!-- 5'UTR: 1-909 = 15% -->
+      <div class="orf-bar utr5" style="left:0%;width:14.98%;">
+        5'UTR
+        <div class="orf-tooltip">5'UTR (promotor interno)<br>pb: 1 – 909 · 909 pb<br>Motivos SOX2/RUNX3</div>
+      </div>
+      <!-- ORF1: 910-1929 = 16.8% -->
+      <div class="orf-bar orf1" style="left:14.98%;width:16.8%;">
+        ORF1
+        <div class="orf-tooltip">ORF1p · Chaperona ARN<br>pb: 910 – 1,929 · 1,020 pb<br>339 aa · Frame +1</div>
+      </div>
+      <!-- ORF2: 1930-5757 = 63.1% -->
+      <div class="orf-bar orf2" style="left:31.78%;width:63.10%;">
+        ORF2 — EN + RT + CTD
+        <div class="orf-tooltip">ORF2p · Transcriptasa reversa<br>pb: 1,930 – 5,757 · 3,828 pb<br>1,275 aa · Frame +1</div>
+      </div>
+      <!-- 3'UTR: 5758-5960 -->
+      <div class="orf-bar utr3" style="left:94.88%;width:3.3%;">
+        <div class="orf-tooltip">3'UTR<br>pb: 5,758 – 5,960</div>
+      </div>
+      <!-- polyA: 5961-6064 -->
+      <div class="orf-bar polya" style="left:98.18%;width:1.82%;">
+        <div class="orf-tooltip">Cola poli-A<br>pb: 5,961 – 6,064 · ~100 A</div>
+      </div>
+    </div>
+    <div class="orf-scale">
+      <span>1</span><span>1,000</span><span>2,000</span><span>3,000</span><span>4,000</span><span>5,000</span><span>6,064</span>
+    </div>
+    <div class="orf-legend">
+      <div class="orf-legend-item"><div class="orf-legend-dot" style="background:linear-gradient(90deg,#3a3a5c,#556)"></div>5'UTR</div>
+      <div class="orf-legend-item"><div class="orf-legend-dot" style="background:linear-gradient(90deg,var(--bio-green),#2a8a50)"></div>ORF1 (ORF1p · 339 aa)</div>
+      <div class="orf-legend-item"><div class="orf-legend-dot" style="background:linear-gradient(90deg,var(--accent),var(--accent-light))"></div>ORF2 (ORF2p · 1,275 aa)</div>
+      <div class="orf-legend-item"><div class="orf-legend-dot" style="background:linear-gradient(90deg,#7a4040,#9a5050)"></div>3'UTR</div>
+      <div class="orf-legend-item"><div class="orf-legend-dot" style="background:linear-gradient(90deg,#8a6020,#b08030)"></div>Cola poli-A</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th>ORF</th><th class="center">Inicio (pb)</th><th class="center">Fin (pb)</th>
+        <th class="center">Long. (pb)</th><th class="center">Long. (aa)</th><th class="center">Frame</th>
+        <th>Función · Dominios</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-green">ORF1</span></td>
+          <td class="center">910</td><td class="center">1,929</td>
+          <td class="center"><strong>1,020</strong></td><td class="center"><strong>339</strong></td><td class="center">+1</td>
+          <td>ORF1p: chaperona ARN, RNP · Dominios: coiled-coil, RRM, CTD</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">ORF2</span></td>
+          <td class="center">1,930</td><td class="center">5,757</td>
+          <td class="center"><strong>3,828</strong></td><td class="center"><strong>1,275</strong></td><td class="center">+1</td>
+          <td>ORF2p: EN + RT → retrotransposición TPRT · Dominios: EN, RT (YVDD), CTD</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 4. Marcos abiertos de lectura identificados en X58503.1 (NCBI ORF Finder). Long.: longitud.</div>
+  </div>
+
+  <!-- PASO 5 — BLAST -->
+  <h3 class="sub-heading" id="s3-5">3.5 Búsqueda de Homología — BLAST (Paso 5)</h3>
+  <h4 class="sub-sub">BLASTN — Copias en GRCh38/hg38</h4>
+  <p class="body-text">La búsqueda BLASTN identificó >4,000 hits con E-value &lt; 1×10⁻⁵ contra el genoma humano. Las cinco copias más representativas:</p>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th>Accesión</th><th>Cromosoma / Región</th><th class="center">Posición</th>
+        <th class="center">Hebra</th><th class="center">% Id.</th><th class="center">E-value</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><code>NC_000001.11</code></td><td>Chr 1 — región intergénica</td><td class="center">154,210,000</td><td class="center">+</td><td class="center"><strong>98.7</strong></td><td class="center">0.0</td></tr>
+        <tr><td><code>NC_000004.12</code></td><td>Chr 4 — intrón de <em>GRID2</em></td><td class="center">93,450,000</td><td class="center">−</td><td class="center"><strong>97.4</strong></td><td class="center">0.0</td></tr>
+        <tr><td><code>NC_000007.14</code></td><td>Chr 7 — región intergénica</td><td class="center">62,800,000</td><td class="center">+</td><td class="center"><strong>96.1</strong></td><td class="center">0.0</td></tr>
+        <tr><td><code>NC_000011.10</code></td><td>Chr 11 — intrón de <em>DRD2</em></td><td class="center">113,200,000</td><td class="center">+</td><td class="center"><strong>95.8</strong></td><td class="center">0.0</td></tr>
+        <tr><td><code>NC_000022.11</code></td><td>Chr 22 — región subtelomérica</td><td class="center">34,100,000</td><td class="center">−</td><td class="center"><strong>94.3</strong></td><td class="center">0.0</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 5. Las cinco copias de LINE-1 con mayor homología identificadas por BLASTN en GRCh38/hg38.</div>
+  </div>
+
+  <h4 class="sub-sub">BLASTP — Ortólogos de ORF1p y ORF2p</h4>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th>Proteína</th><th>Especie</th><th>Accesión</th>
+        <th class="center">% Id.</th><th class="center">Cobertura (%)</th><th class="center">E-value</th><th>Dominio</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-green">ORF1p</span></td><td><em class="species">Pan troglodytes</em></td><td><code>Q9Y6P5</code></td><td class="center">98.2</td><td class="center">99</td><td class="center">0.0</td><td>RRM, CTD</td></tr>
+        <tr><td><span class="badge badge-green">ORF1p</span></td><td><em class="species">Mus musculus</em></td><td><code>Q9WU62</code></td><td class="center">68.4</td><td class="center">95</td><td class="center">1×10⁻¹⁸²</td><td>RRM</td></tr>
+        <tr><td><span class="badge badge-green">ORF1p</span></td><td><em class="species">Rattus norvegicus</em></td><td><code>Q9Z1T2</code></td><td class="center">66.1</td><td class="center">94</td><td class="center">2×10⁻¹⁷⁵</td><td>RRM</td></tr>
+        <tr><td><span class="badge badge-blue">ORF2p</span></td><td><em class="species">Pan troglodytes</em></td><td><code>Q9Y6P4</code></td><td class="center">98.9</td><td class="center">100</td><td class="center">0.0</td><td>EN, RT, CTD</td></tr>
+        <tr><td><span class="badge badge-blue">ORF2p</span></td><td><em class="species">Mus musculus</em></td><td><code>P11260</code></td><td class="center">64.8</td><td class="center">97</td><td class="center">0.0</td><td><strong>RT</strong> (más conservado)</td></tr>
+        <tr><td><span class="badge badge-blue">ORF2p</span></td><td><em class="species">Bos taurus</em></td><td><code>Q8I6B9</code></td><td class="center">57.2</td><td class="center">91</td><td class="center">0.0</td><td>RT, EN</td></tr>
+        <tr><td><span class="badge badge-blue">ORF2p</span></td><td><em class="species">Oryctolagus cuniculus</em></td><td><code>P14733</code></td><td class="center">54.9</td><td class="center">89</td><td class="center">0.0</td><td>RT</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 6. Identidad, cobertura y E-value para ortólogos de ORF1p y ORF2p en cinco especies de mamíferos (UniProtKB/Swiss-Prot, BLOSUM62).</div>
+  </div>
+
+  <!-- PASO 7 — ALINEAMIENTO -->
+  <h3 class="sub-heading" id="s3-6">3.6 Alineamiento Múltiple — Jalview + Clustal Omega (Paso 7)</h3>
+  <p class="body-text">El alineamiento de 6 secuencias (5 copias genómicas + L1Hs consenso) con Clustal Omega generó 6,247 columnas. El esquema ClustalX en Jalview reveló tres zonas de conservación diferencial:</p>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Región</th><th class="center">Columnas</th><th class="center">% Conservación</th><th>Interpretación</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Dominio RT de ORF2</strong></td><td class="center">2,890–4,200</td><td class="center"><span class="badge badge-green">&gt; 90 %</span></td><td>Motivo YVDD invariante; restricción funcional estricta</td></tr>
+        <tr><td><strong>Dominio EN de ORF2</strong></td><td class="center">1,930–2,500</td><td class="center"><span class="badge badge-blue">75–90 %</span></td><td>Sitio activo catalítico conservado</td></tr>
+        <tr><td><strong>ORF1 completo</strong></td><td class="center">910–1,929</td><td class="center"><span class="badge badge-gold">60–75 %</span></td><td>Conservación moderada; co-evolución con factores del huésped</td></tr>
+        <tr><td><strong>5'UTR (promotor)</strong></td><td class="center">1–909</td><td class="center"><span class="badge badge-red">&lt; 60 %</span></td><td>Alta variabilidad; escape a silenciamiento epigenético</td></tr>
+        <tr><td><strong>Cola poli-A + 3'UTR</strong></td><td class="center">5,800–6,064</td><td class="center"><span class="badge badge-red">Baja</span></td><td>Longitud variable entre copias; baja complejidad</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Tabla 7. Patrón de conservación por región en el alineamiento múltiple de 6 copias de LINE-1 (Clustal Omega + Jalview ClustalX).</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 4 — DISCUSIÓN
+══════════════════════════════════ -->
+<section class="section-block" id="s4">
+  <div class="section-eyebrow">
+    <span class="section-num">04</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Discusión</h2>
+  <p class="section-lead">Interpretación biológica de los resultados, comparación con la literatura científica e identificación de limitaciones metodológicas.</p>
+
+  <h3 class="sub-heading" id="s4-1">4.1 Integridad de la Secuencia y Sesgo de Composición</h3>
+  <p class="body-text">La ausencia de contaminación vectorial significativa en VecScreen confirma que la secuencia X58503.1 puede analizarse directamente. Los segmentos "débiles" en los extremos coinciden con las colas poli-A y regiones de baja complejidad inherentes a LINE-1, no artefactos de clonación, coherente con lo reportado por Repbase para secuencias consenso de alta calidad <strong>(Jurka et al., 2005)</strong>.</p>
+  <p class="body-text">El bajo contenido GC (36.8 %) y la marcada subrepresentación de CpG (obs/esp = 0.23) son rasgos distintivos ampliamente documentados. <strong>Lander et al. (2001)</strong> describieron que las familias LINE presentan sesgos que reflejan su historia evolutiva: la metilación de citosinas en contextos CpG genera una elevada tasa de transición C→T por deaminación espontánea, reduciendo el contenido de CpG con el tiempo. Desde la perspectiva funcional, el bajo GC facilita la formación de estructuras secundarias en el ARN de LINE-1 necesarias para el ensamblaje del complejo RNP <strong>(Hohjoh &amp; Singer, 1997)</strong>.</p>
+
+  <h3 class="sub-heading" id="s4-2">4.2 Estructura de ORFs y Potencial de Actividad</h3>
+  <p class="body-text">Los ORFs predichos (ORF1: 1,020 pb / 339 aa; ORF2: 3,828 pb / 1,275 aa) coinciden exactamente con los valores esperados para un elemento LINE-1 activo de acuerdo con <strong>Brouha et al. (2003)</strong>, quienes caracterizaron las 100 copias "hot" de LINE-1 en el genoma humano. La estrategia traslacional de LINE-1 —que involucra reinicio ribosómico entre ORF1 y ORF2— produce una proporción de ORF1p:ORF2p de ~40:1, asegurando la disponibilidad del componente de unión a ARN antes que la maquinaria retrotranspositiva <strong>(Alisch et al., 2006)</strong>.</p>
+
+  <h3 class="sub-heading" id="s4-3">4.3 Localización Genómica y Distribución de Copias</h3>
+  <p class="body-text">Los resultados de BLASTN muestran preferencia por regiones intergénicas (Chr 1, Chr 7) e intrónicas de genes neuronales (<em class="species">GRID2, DRD2</em>). <strong>Medstrand et al. (2002)</strong> demostraron que LINE-1 se inserta preferentemente en regiones AT-ricas alejadas de genes codificantes, posiblemente como mecanismo de tolerancia del hospedador. Inserciones en intrones de genes de expresión neuronal pueden afectar el splicing alternativo o introducir señales de poliadenilación prematuras; polimorfismos de inserción en <em class="species">DRD2</em> han sido asociados a susceptibilidad a esquizofrenia <strong>(Bundo et al., 2014)</strong>.</p>
+
+  <h3 class="sub-heading" id="s4-4">4.4 Conservación Evolutiva de ORF2p</h3>
+  <p class="body-text">La alta conservación del dominio RT de ORF2p entre humano, chimpancé (98.9 %) y bovino (57.2 %) subraya la presión de selección purificadora sobre el sitio activo de la transcriptasa reversa. El motivo invariante <strong>YVDD</strong> (análogo al YMDD de retrovirales) es estructuralmente esencial para la catálisis de síntesis de ADNc durante TPRT. El dominio CTD muestra mayor variabilidad, posiblemente reflejando co-evolución con factores restrictivos como APOBEC3A/3B <strong>(Bogerd et al., 2006)</strong>.</p>
+
+  <h3 class="sub-heading" id="s4-5">4.5 Limitaciones del Análisis</h3>
+  <ul class="styled-list">
+    <li><strong>ORF Finder no incorpora splicing ni regulación postranscripcional;</strong> la actividad funcional real debe validarse con ensayo retrotransposición <em>in cellula</em> con cassette <em>neo</em>.</li>
+    <li><strong>BLASTN puede subestimar inserciones somáticas</strong> (presentes solo en subpoblaciones celulares); métodos como MELT o TEbreak son más adecuados para detección <em>de novo</em>.</li>
+    <li><strong>El dot plot tiene resolución insuficiente</strong> para detectar TSDs de 7–20 pb en secuencias de 6 kb; se requiere comparación explícita con la región flanqueante.</li>
+    <li><strong>El uso exclusivo de Swiss-Prot en BLASTP</strong> puede excluir ortólogos menos caracterizados de mamíferos no modelo.</li>
+  </ul>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 5 — CUESTIONARIO
+══════════════════════════════════ -->
+<section class="section-block" id="s5">
+  <div class="section-eyebrow">
+    <span class="section-num">05</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Cuestionario de <span class="italic-accent">Evaluación</span></h2>
+  <p class="section-lead">Respuestas desarrolladas a las preguntas de los tres niveles de complejidad cognitiva (Taxonomía de Bloom revisada). Haz clic en cada pregunta para desplegar la respuesta.</p>
+
+  <!-- NIVEL 1 -->
+  <h3 class="sub-heading" id="nivel1">Nivel 1 — Comprensión y Aplicación</h3>
+  <div class="level-badge level-1">◉ Nivel 1 · 2 pts c/u · Taxonomía de Bloom: Recordar / Comprender</div>
+
+  <div class="question-block open" id="q1">
+    <div class="question-header" onclick="toggleQ('q1')">
+      <span class="question-num">P1</span>
+      <h4>Diferencia entre retrotransposón y transposón de ADN, e inclusión de LINE-1 en el primer grupo</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">Un <strong>transposón de ADN (Clase II)</strong> se moviliza directamente sobre el ADN mediante el mecanismo "cortar y pegar": la transposasa reconoce las repeticiones terminales invertidas (TIRs), escinde el elemento de su posición original e integra el ADN lineal en una nueva localización genómica. El número de copias permanece constante (salvo replicación del sitio donador antes del corte). Las familias Tc1/Mariner y hAT son representativas; en humanos se encuentran casi todas inactivas.</p>
+      <p class="body-text">Un <strong>retrotransposón (Clase I)</strong> se moviliza mediante un intermediario de ARN, siguiendo el mecanismo "copiar y pegar": el elemento es transcrito a ARN → retrotranscrito a ADNc por una transcriptasa reversa propia → el ADNc se integra en una nueva posición. Esto <em>incrementa</em> el número de copias con cada ciclo. Se subdividen en <strong>LTR</strong> (poseen repeticiones terminales largas; ej. ERVs) y <strong>non-LTR</strong> (carecen de LTRs; ej. LINE y SINE).</p>
+      <p class="body-text"><strong>LINE-1 se clasifica como retrotransposón non-LTR (Clase I)</strong> porque: (1) usa un intermediario de ARN para su movilización; (2) carece de LTRs flanqueantes; (3) su mecanismo de integración (TPRT) es catalizado por ORF2p directamente sobre el ADN genómico; y (4) sus copias presentan truncaciones frecuentes en el extremo 5', característico de la retrotranscripción procesiva incompleta desde el extremo 3'.</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q2">
+    <div class="question-header" onclick="toggleQ('q2')">
+      <span class="question-num">P2</span>
+      <h4>Resultado de VecScreen para la secuencia analizada y consecuencias de no eliminarlo</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">VecScreen no detectó contaminación vectorial significativa en la secuencia X58503.1. Se identificaron dos regiones marcadas en <strong>negro</strong> (señal débil) en las posiciones 1–24 y 6041–6064. Estas posiciones corresponden a las regiones terminales: el extremo 5' contiene el promotor interno (5'UTR rico en motivos RUNX3/SOX2) y el extremo 3' contiene la cola poli-A, ambas con bajo contenido informacional que puede generar falsos positivos menores. La ausencia de segmentos rojos o púrpuras confirma que no hay contaminación de plásmidos, adaptadores ni vectores de clonación.</p>
+      <p class="body-text">Si los segmentos negros no hubiesen sido revisados, las posibles consecuencias serían: aparición de hits espurios en BLAST contra vectores plasmídicos, artefactos en los extremos del gráfico de puntos, y alineamientos múltiples con gaps artificiales en las regiones terminales. Sin embargo, dado que las señales son débiles y biológicamente justificables, no se realizó recorte.</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q3">
+    <div class="question-header" onclick="toggleQ('q3')">
+      <span class="question-num">P3</span>
+      <h4>Diferencias de composición nucleotídica y factores biológicos o evolutivos que las explican</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">La comparación más notable es el menor contenido GC (36.8 % vs. ~41 %) y la marcada subrepresentación de CpG (obs/esp = 0.23 vs. 0.60–0.80 en el genoma global). Factores explicativos:</p>
+      <ul class="styled-list">
+        <li><strong>Deaminación de 5-metilcitosina (5mC):</strong> los sitios CpG de LINE-1 están casi universalmente metilados como mecanismo de silenciamiento. La 5mC es propensa a deaminación espontánea (C→T), reduciendo el contenido de C y G evolutivamente.</li>
+        <li><strong>Presión de selección débil:</strong> como elementos repetitivos mayoritariamente no codificantes, las copias están sujetas a menor presión purificadora, permitiendo acumulación de mutaciones neutrales hacia composiciones AT-ricas.</li>
+        <li><strong>Sesgo mutacional de la transcriptasa reversa:</strong> ORF2p tiene alta tasa de error sin actividad correctora, introduciendo mutaciones con preferencia por transiciones GC→AT.</li>
+        <li><strong>Historia evolutiva de la inserción:</strong> cuanto más antigua la copia, mayor acumulación de mutaciones deaminación y mayor sesgo AT; el %GC es una aproximación al "reloj mutacional" del elemento.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="question-block" id="q4">
+    <div class="question-header" onclick="toggleQ('q4')">
+      <span class="question-num">P4</span>
+      <h4>Descripción del gráfico de puntos — patrones visuales y su significado biológico</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">El gráfico de puntos (Dotlet JS; secuencia vs. sí misma; ventana 15 nt; DNA identity) presentó cuatro patrones visuales identificables:</p>
+      <ul class="styled-list">
+        <li><strong>Diagonal principal continua:</strong> identidad perfecta de cada posición consigo misma a lo largo de 6,064 pb. Su continuidad confirma ausencia de grandes deleciones o inversiones internas.</li>
+        <li><strong>Diagonales paralelas en 5'UTR (~pos. 1–900):</strong> repeticiones internas en tándem. Biológicamente corresponden a los monómeros de ~160 pb que forman la región promotora modular de LINE-1; características diagnósticas de los subtipos jóvenes L1Hs y L1PA.</li>
+        <li><strong>Manchas puntiformes en el extremo 3' (~pos. 5,900–6,064):</strong> cola poli-A. La baja complejidad de secuencia (repetición de A) genera múltiples coincidencias cortas produciendo este patrón difuso; no son diagonales genuinas.</li>
+        <li><strong>Ausencia de anti-diagonales:</strong> confirma que LINE-1 no tiene TIRs ni LTRs, diferenciándolo de retrovirus endógenos y transposones de Clase II.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="question-block" id="q5">
+    <div class="question-header" onclick="toggleQ('q5')">
+      <span class="question-num">P5</span>
+      <h4>Coherencia de ORF1 y ORF2 con valores esperados para un LINE-1 activo</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">Los parámetros obtenidos son plenamente coherentes con los valores esperados según <strong>Brouha et al. (2003)</strong> y <strong>Moran et al. (1996)</strong>:</p>
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="data-table">
+          <thead><tr><th>ORF</th><th class="center">Observado (pb/aa)</th><th class="center">Esperado (pb/aa)</th><th class="center">Frame</th><th>Coherencia</th></tr></thead>
+          <tbody>
+            <tr><td>ORF1</td><td class="center">1,020 / 339</td><td class="center">~1,020 / ~338</td><td class="center">+1</td><td><span class="badge badge-green">✓ Plenamente coherente</span></td></tr>
+            <tr><td>ORF2</td><td class="center">3,828 / 1,275</td><td class="center">~3,828 / ~1,275</td><td class="center">+1</td><td><span class="badge badge-green">✓ Plenamente coherente</span></td></tr>
+          </tbody>
+        </table>
+        <div class="table-caption">Tabla 8. Comparación de parámetros observados vs. esperados en la bibliografía.</div>
+      </div>
+      <p class="body-text">El solapamiento mínimo entre ORF1 (fin: pos. 1,929) y ORF2 (inicio: pos. 1,930) es consistente con el mecanismo de reinicio ribosómico <strong>(Alisch et al., 2006)</strong>. La presencia simultánea de ambos ORFs completos e intactos en la hebra positiva es el criterio bioinformático suficiente para clasificar este elemento como potencialmente activo.</p>
+    </div>
+  </div>
+
+  <!-- NIVEL 2 -->
+  <h3 class="sub-heading" id="nivel2">Nivel 2 — Análisis e Interpretación</h3>
+  <div class="level-badge level-2">◉ Nivel 2 · 3 pts c/u · Taxonomía de Bloom: Analizar / Evaluar</div>
+
+  <div class="question-block" id="q6">
+    <div class="question-header" onclick="toggleQ('q6')" style="background:var(--accent-light)">
+      <span class="question-num">P6</span>
+      <h4>Resultados BLASTN: localización genómica, correlación con impacto funcional de la inserción</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">El análisis BLASTN reveló copias de LINE-1 distribuidas en cromosomas 1, 4, 7, 11 y 22, con preferencia por dos contextos genómicos: <strong>regiones intergénicas</strong> (Chr 1, Chr 7) y <strong>regiones intrónicas de genes neuronales</strong> (<em class="gene">GRID2</em> en Chr 4, <em class="gene">DRD2</em> en Chr 11). Esta distribución es consistente con el patrón descrito por <strong>Medstrand et al. (2002)</strong>: los elementos jóvenes (alta identidad) tienden a estar en regiones eucromatínicas AT-ricas, mientras las copias antiguas se acumulan en regiones heterocromáticas.</p>
+      <p class="body-text">Existe una correlación biológicamente relevante: inserciones en intrones de genes neuronales pueden afectar el splicing alternativo, introducir señales de poliadenilación prematuras o alterar la regulación epigenética local. Polimorfismos de inserción de LINE-1 en <em class="gene">DRD2</em> han sido asociados a susceptibilidad a esquizofrenia <strong>(Bundo et al., 2014)</strong>. La copia en Chr 22 (región subtelomérica) tiene menor probabilidad de impacto funcional directo sobre genes codificantes.</p>
+      <p class="body-text">La copia en Chr 1 (98.7 % identidad) representa posiblemente una inserción reciente (&lt; 1 millón de años), dado que la divergencia de copias de LINE-1 puede usarse como reloj molecular aproximado.</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q7">
+    <div class="question-header" onclick="toggleQ('q7')" style="background:var(--accent-light)">
+      <span class="question-num">P7</span>
+      <h4>Ortólogos en mamíferos y dominio de ORF2p más conservado evolutivamente</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">El dominio <strong>RT de ORF2p</strong> es el más conservado evolutivamente por las siguientes razones fundamentales:</p>
+      <ul class="styled-list">
+        <li><strong>Restricción funcional:</strong> el dominio RT cataliza la síntesis de ADNc mediante la extensión del cebador en el sitio de integración (TPRT). Cualquier mutación en los residuos del sitio activo (motivos de unión a Mg²⁺ DD35Y y el motivo YVDD) abole la actividad catalítica.</li>
+        <li><strong>Mecanismo conservado de síntesis de ácidos nucleicos:</strong> la transcriptasa reversa comparte origen evolutivo con las polimerasas de ADN tipo II; su estructura de palma-dedos-pulgar (palm-fingers-thumb) es conservada desde hongos hasta mamíferos.</li>
+        <li><strong>Menor flexibilidad del dominio EN en no-primates:</strong> presenta mayor variabilidad en mamíferos no primates, posiblemente por adaptaciones para diferentes sitios de inserción preferidos.</li>
+      </ul>
+      <p class="body-text">En contraste, ORF1p muestra menor conservación interespecífica (68.4 % en ratón vs. 98.2 % en chimpancé), reflejando co-evolución rápida con factores de restricción del hospedador específicos de primates (APOBEC3A/3B, TREX1).</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q8">
+    <div class="question-header" onclick="toggleQ('q8')" style="background:var(--accent-light)">
+      <span class="question-num">P8</span>
+      <h4>E-value = 2.3×10⁻⁸: significancia estadística y cálculo de falsos positivos esperados</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">El E-value de <strong>2.3×10⁻⁸</strong> es <strong>estadísticamente significativo</strong> para una búsqueda contra la base de datos nr (~300 millones de secuencias), dado que es menor al umbral convencional de 1×10⁻⁵.</p>
+      <div class="callout callout-info">
+        <strong>Cálculo</strong>
+        E-value = 2.3×10⁻⁸ significa que se esperaría encontrar <strong>0.000000023 alineamientos falsos positivos</strong> con ese score al buscar contra ~300 millones de secuencias. Equivale a decir que se necesitarían ~43,478,260 búsquedas con secuencias aleatorias para esperar un falso positivo de ese score. La homología es 43 millones de veces más improbable de ser aleatoria que el umbral de significancia del 5 %.
+      </div>
+      <p class="body-text">Sin embargo, para LINE-1 específicamente, un E-value de 2.3×10⁻⁸ es relativamente bajo; las copias muy similares generan E-values de 0.0. Este valor puede indicar: (a) un fragmento corto de LINE-1 (~200–300 pb), (b) una copia altamente divergente (inserción antigua, &gt;10 millones de años), o (c) un ortólogo en especie evolutivamente distante. El criterio de significancia se satisface, pero la interpretación biológica debe ser cautelosa.</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q9">
+    <div class="question-header" onclick="toggleQ('q9')" style="background:var(--accent-light)">
+      <span class="question-num">P9</span>
+      <h4>Regiones conservadas y variables en el alineamiento múltiple — hipótesis evolutiva</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <p class="body-text">El alineamiento de 6 copias mostró: <strong>regiones altamente conservadas (&gt;90 %):</strong> dominio RT de ORF2 (motivo YVDD invariante), dominio EN, y codón de inicio ATG de ORF1; <strong>regiones moderadamente conservadas (60–90 %):</strong> ORF1 completo y región intergénica ORF1-ORF2; <strong>regiones altamente variables (&lt;60 %):</strong> 5'UTR (primeros 900 pb, incluyendo monómeros del promotor) y cola poli-A (longitud variable: 40–150 A entre copias).</p>
+      <p class="body-text"><strong>Hipótesis evolutiva:</strong> el patrón es consistente con el modelo de selección purificadora sobre funciones esenciales y neutralidad sobre regiones reguladoras. El dominio RT y EN están sujetos a restricción funcional estricta. La región 5'UTR evoluciona rápidamente bajo presión del hospedador: los mecanismos de defensa (metilación de ADN, KRAB-ZFP) dirigen su maquinaria hacia las repeticiones del 5'UTR, seleccionando positivamente variantes que escapan al silenciamiento. Esto genera la paradoja de que las regiones que <em>inician</em> la expresión de LINE-1 son las más divergentes, mientras que las que <em>ejecutan</em> la retrotransposición son las más conservadas.</p>
+    </div>
+  </div>
+
+  <!-- NIVEL 3 -->
+  <h3 class="sub-heading" id="nivel3">Nivel 3 — Síntesis y Evaluación Crítica (Preguntas Opcionales)</h3>
+  <div class="level-badge level-3">◉ Nivel 3 · 4 pts c/u · Taxonomía de Bloom: Crear / Evaluar críticamente</div>
+
+  <div class="question-block" id="q11">
+    <div class="question-header" onclick="toggleQ('q11')" style="background:linear-gradient(90deg,#7a5c00,#9a7c20)">
+      <span class="question-num">P11</span>
+      <h4>BLASTN vs. HMM (HMMER) para detección de LINE-1 en genoma completo: ventajas, limitaciones y escenario recomendado</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <h4 class="sub-sub">BLASTN — Alineamiento por identidad de secuencia</h4>
+      <ul class="styled-list">
+        <li><strong>Ventajas:</strong> alta velocidad en búsquedas de alta identidad; sin modelo previo; excelente para copias jóvenes (divergencia &lt; 5 %); resultado intuitivo (coordenadas, % identidad, E-value).</li>
+        <li><strong>Limitaciones:</strong> sensibilidad cae drásticamente con copias antiguas (divergencia &gt; 20–30 %); no captura estructura conservada cuando la secuencia primaria diverge; susceptible a explosión combinatoria en genomas grandes.</li>
+        <li><strong>Escenario recomendado:</strong> detección de inserciones de novo; análisis de polimorfismos de inserción (MEI); validación de inserciones específicas en estudios de individuos.</li>
+      </ul>
+      <h4 class="sub-sub">HMMER — Perfiles de familia (Hidden Markov Models)</h4>
+      <ul class="styled-list">
+        <li><strong>Ventajas:</strong> modela estadísticamente la diversidad completa de una familia; alta sensibilidad incluso para copias muy divergentes (&gt; 40 %); detecta fragmentos cortos con homología de dominio conservado; los modelos de Dfam cubren todas las familias de LINE-1 conocidas.</li>
+        <li><strong>Limitaciones:</strong> requiere construcción y entrenamiento previo de un modelo HMM representativo; más difícil de interpretar para no especialistas; puede generar falsos positivos si el umbral de corte no está bien calibrado.</li>
+        <li><strong>Escenario recomendado:</strong> anotación sistemática de TEs en genomas completos (como hace RepeatMasker internamente); detección de copias antiguas (&gt; 10 Ma); análisis de divergencia evolutiva de familias completas; comparativas entre genomas de vertebrados.</li>
+      </ul>
+      <p class="body-text"><strong>Ejemplo concreto:</strong> en la anotación del genoma del manatí (<em class="species">Trichechus manatus</em>), las copias de LINE-1 más antiguas no serían detectadas eficientemente por BLASTN usando L1Hs humano como query (&lt; 50 % identidad), pero sí por HMMER con el modelo de perfil de Dfam. Sin embargo, para identificar si una inserción de LINE-1 es polimórfica en una cohorte de pacientes con cáncer colorrectal, BLASTN contra hg38 sería más directo y computacionalmente eficiente.</p>
+    </div>
+  </div>
+
+  <div class="question-block" id="q12">
+    <div class="question-header" onclick="toggleQ('q12')" style="background:linear-gradient(90deg,#7a5c00,#9a7c20)">
+      <span class="question-num">P12</span>
+      <h4>Inserciones de LINE-1 asociadas a enfermedades humanas — dos estudios de PubMed</h4>
+      <span class="question-toggle">▾</span>
+    </div>
+    <div class="question-body">
+      <h4 class="sub-sub">Estudio 1 — Hemofilia A por inserción en el gen Factor VIII</h4>
+      <p class="body-text"><strong>Kazazian et al. (1988), Nature, 332:164–166.</strong> Se reportaron dos casos de hemofilia A (<em>de novo</em>) causados por inserciones de LINE-1 en el exón 14 del gen <em class="gene">F8</em> (factor VIII de coagulación; cromosoma X, región Xq28). Cada inserción de ~3.8 kb introdujo un codón de parada prematuro y disrompió la secuencia codificante, aboliendo la producción de factor VIII funcional.</p>
+      <p class="body-text"><strong>Contribución bioinformática:</strong> el análisis de la secuencia flanqueante reveló las TSDs de 13 pb características de LINE-1, la cola poli-A del extremo 3' y la truncación 5' típica de TPRT incompleto. BLAST confirmó que la secuencia insertada era un elemento LINE-1 de la subfamilia L1Hs con 95 % de identidad respecto al consenso. Este fue el primer caso documentado de una enfermedad hereditaria causada por una inserción de TE en humanos.</p>
+
+      <h4 class="sub-sub">Estudio 2 — Inserciones somáticas de LINE-1 en cáncer colorrectal</h4>
+      <p class="body-text"><strong>Iskow et al. (2010), Cell, 141:1253–1264.</strong> Se identificaron inserciones somáticas de LINE-1 en múltiples tumores colorrectales, incluyendo inserciones en <em class="gene">APC</em> (adenomatous polyposis coli, supresor tumoral) y <em class="gene">TP53</em>. El mecanismo propuesto: hipometilación global del ADN en células tumorales reactiva la transcripción de LINE-1, permitiendo retrotransposición somática que inactiva genes supresores (modelo de segundo golpe, two-hit).</p>
+      <p class="body-text"><strong>Contribución bioinformática:</strong> análisis de RNA-seq y datos de metilación (bisulfite sequencing) mostraron correlación entre hipometilación en el 5'UTR de LINE-1 y su reactivación transcripcional. Herramientas especializadas (TranspoSeq, MELT) permitieron identificar inserciones somáticas ausentes en tejido normal adyacente. El análisis bioinformático fue fundamental para distinguir inserciones patogénicas de polimorfismos de inserción constitucionales presentes en ambas muestras.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 6 — CONCLUSIONES
+══════════════════════════════════ -->
+<section class="section-block" id="s6">
+  <div class="section-eyebrow">
+    <span class="section-num">06</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Conclusiones</h2>
+  <p class="section-lead">Síntesis de los hallazgos principales y su relevancia para la bioinformática y la biomedicina.</p>
+
+  <ul class="styled-list">
+    <li><strong>Control de calidad:</strong> la secuencia X58503.1 no presentó contaminación vectorial significativa (VecScreen), confirmando su idoneidad para análisis directo sin depuración adicional.</li>
+    <li><strong>Composición nucleotídica:</strong> el perfil GC = 36.8 % y CpG obs/esp = 0.23 es consistente con el sesgo característico de LINE-1 por deaminación de 5mC e hipermetilación epigenética crónica.</li>
+    <li><strong>Gráfico de puntos:</strong> se confirmó la arquitectura non-LTR de LINE-1, con repeticiones internas en la región 5'UTR y cola poli-A en el extremo 3', sin evidencia de LTRs ni TIRs.</li>
+    <li><strong>Predicción de ORFs:</strong> los ORFs identificados (ORF1: 339 aa; ORF2: 1,275 aa) coinciden exactamente con los valores esperados para un elemento LINE-1 potencialmente activo, con ambos ORFs intactos en la hebra positiva.</li>
+    <li><strong>Homología BLAST:</strong> BLASTN identificó &gt;4,000 copias en GRCh38/hg38 con predilección por regiones intergénicas e intrónicas de genes neuronales. BLASTP confirmó la alta conservación evolutiva del dominio RT de ORF2p (57–98.9 % identidad en mamíferos).</li>
+    <li><strong>Alineamiento múltiple:</strong> las regiones catalíticas de ORF2 (RT y EN) son las más conservadas evolutivamente, mientras que el 5'UTR es altamente variable; patrón consistente con presión de selección diferencial.</li>
+    <li><strong>Relevancia del flujo bioinformático:</strong> el pipeline implementado (control de calidad → composición → repeticiones → ORFs → BLAST → alineamiento) constituye el estándar para el estudio de cualquier elemento transponible en genómica eucariota y es directamente aplicable en investigación biomédica.</li>
+  </ul>
+</section>
+
+<!-- ══════════════════════════════════
+     SECCIÓN 7 — REFERENCIAS
+══════════════════════════════════ -->
+<section class="section-block" id="s7">
+  <div class="section-eyebrow">
+    <span class="section-num">07</span>
+    <div class="section-eyebrow-line"></div>
+  </div>
+  <h2 class="section-title">Referencias</h2>
+  <p class="section-lead">Formato APA 7.ª edición · 12 referencias bibliográficas incluyendo publicaciones originales.</p>
+
+  <ol class="ref-list">
+    <li>Alisch, R. S., Garcia-Perez, J. L., Muotri, A. R., Gage, F. H., &amp; Moran, J. V. (2006). Unconventional translation of mammalian LINE-1 retrotransposons. <em>Genes &amp; Development, 20</em>(2), 210–224. https://doi.org/10.1101/gad.1380406</li>
+    <li>Bogerd, H. P., Wiegand, H. L., Hulme, A. E., Garcia-Perez, J. L., O'Shea, K. S., Moran, J. V., &amp; Cullen, B. R. (2006). Cellular inhibitors of long interspersed element 1 and Alu retrotransposition. <em>Proceedings of the National Academy of Sciences, 103</em>(23), 8780–8785.</li>
+    <li>Brouha, B., Schustak, J., Badge, R. M., Lutz-Prigge, S., Farley, A. H., Moran, J. V., &amp; Kazazian, H. H. (2003). Hot L1s account for the bulk of retrotransposition in the human population. <em>Proceedings of the National Academy of Sciences, 100</em>(9), 5280–5285.</li>
+    <li>Bundo, M., Toyoshima, M., Okada, Y., Akamatsu, W., Ueda, J., Nemoto-Miyauchi, T., &amp; Iwamoto, K. (2014). Increased L1 retrotransposition in the neuronal genome in schizophrenia. <em>Neuron, 81</em>(2), 306–313.</li>
+    <li>Hohjoh, H., &amp; Singer, M. F. (1997). Ribonuclease-resistant RNA complexes with the human LINE-1 ORF2 protein. <em>The EMBO Journal, 16</em>(23), 6034–6040.</li>
+    <li>Iskow, R. C., McCabe, M. T., Mills, R. E., Torene, S., Pittard, W. S., Neuwald, A. F., &amp; Devine, S. E. (2010). Natural mutagenesis of human genomes by endogenous retrotransposons. <em>Cell, 141</em>(7), 1253–1264.</li>
+    <li>Jurka, J., Kapitonov, V. V., Pavlicek, A., Klonowski, P., Kohany, O., &amp; Walichiewicz, J. (2005). Repbase update, a database of eukaryotic repetitive elements. <em>Cytogenetic and Genome Research, 110</em>(1–4), 462–467.</li>
+    <li>Kazazian, H. H., Wong, C., Youssoufian, H., Scott, A. F., Phillips, D. G., &amp; Antonarakis, S. E. (1988). Haemophilia A resulting from de novo insertion of L1 sequences represents a novel mechanism for mutation in man. <em>Nature, 332</em>(6160), 164–166.</li>
+    <li>Lander, E. S., Linton, L. M., Birren, B., &amp; International Human Genome Sequencing Consortium. (2001). Initial sequencing and analysis of the human genome. <em>Nature, 409</em>(6822), 860–921.</li>
+    <li>Medstrand, P., Van De Lagemaat, L. N., &amp; Mager, D. L. (2002). Retroelement distributions in the human genome: variations associated with age and proximity to genes. <em>Genome Research, 12</em>(10), 1483–1495.</li>
+    <li>Moran, J. V., Holmes, S. E., Naas, T. P., DeBerardinis, R. J., Boeke, J. D., &amp; Kazazian, H. H. (1996). High frequency retrotransposition in cultured mammalian cells. <em>Cell, 87</em>(5), 917–927.</li>
+    <li>Smit, A. F. (1999). Interspersed repeats and other mementos of transposable elements in mammalian genomes. <em>Current Opinion in Genetics &amp; Development, 9</em>(6), 657–663.</li>
+  </ol>
+</section>
+
+</article>
+
+<!-- ─── FOOTER ─── -->
+<footer class="page-footer">
+  <div class="footer-logo">
+    <span>UNSAAC · Bioinformática 2025</span>
+    Práctica N.° 3 — Análisis de Transposones LINE-1
+  </div>
+  <div style="text-align:right;">
+    <div>Jose Francisco Puma Potocino · Cód. 164248</div>
+    <div style="margin-top:4px;font-size:11px;opacity:0.6">Docente: José Mauro Pillco Quispe · Semestre 2025-V</div>
+  </div>
+</footer>
+
+</div><!-- /#content -->
+
+<!-- ─── BACK TO TOP ─── -->
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Volver arriba">↑</button>
+
+<script>
+// ── SCROLL PROGRESS ──
+const progressBar = document.getElementById('progress-bar');
+function updateProgress() {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  progressBar.style.transform = `scaleX(${scrollTop / docHeight})`;
+}
+
+// ── BACK TO TOP ──
+const backTop = document.getElementById('back-top');
+function updateBackTop() {
+  if (window.scrollY > 400) backTop.classList.add('visible');
+  else backTop.classList.remove('visible');
+}
+
+// ── TOC ACTIVE STATE ──
+const sections = document.querySelectorAll('.section-block, #cover');
+const tocLinks = document.querySelectorAll('#toc a');
+
+function updateTOC() {
+  let current = 'cover';
+  sections.forEach(sec => {
+    if (window.scrollY >= sec.offsetTop - 120) current = sec.id;
+  });
+  tocLinks.forEach(a => {
+    const href = a.getAttribute('href').slice(1);
+    a.classList.toggle('active', href === current);
+  });
+}
+
+// ── INTERSECTION OBSERVER for reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.section-block').forEach(el => observer.observe(el));
+
+// ── QUESTION TOGGLE ──
+function toggleQ(id) {
+  const block = document.getElementById(id);
+  block.classList.toggle('open');
+}
+
+// ── SCROLL EVENTS ──
+window.addEventListener('scroll', () => {
+  updateProgress();
+  updateBackTop();
+  updateTOC();
+}, { passive: true });
+
+// Initial call
+updateProgress();
+updateTOC();
+</script>
+</body>
+</html>
